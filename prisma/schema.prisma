@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  phone         String         @unique
+  username      String         @unique
+  createdAt     DateTime       @default(now())
+  wishlistItems WishlistItem[]
+}
+
+model WishlistItem {
+  id           String   @id @default(cuid())
+  userId       String
+  itemName     String
+  purchaseLink String?
+  priceRange   String?
+  priority     Priority @default(MEDIUM)
+  claimed      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, claimed])
+}

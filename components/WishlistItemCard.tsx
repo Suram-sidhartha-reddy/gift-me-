@@ -28,6 +28,7 @@ export function WishlistItemCard({
 }: WishlistItemCardProps) {
   const [isClaiming, setIsClaiming] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const hasPreview = Boolean(item.previewTitle || item.previewImage || item.previewPrice);
 
   async function handleClaim() {
     if (isClaiming) {
@@ -109,6 +110,29 @@ export function WishlistItemCard({
             ) : null}
           </div>
         )}
+
+        {hasPreview ? (
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            {item.previewImage ? (
+              // Product preview images come from user-provided third-party links and are rendered directly.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={item.previewImage}
+                alt={item.previewTitle || item.itemName}
+                className="h-40 w-full object-cover"
+                loading="lazy"
+              />
+            ) : null}
+            <div className="space-y-1 p-4">
+              <p className="line-clamp-2 text-sm font-semibold text-slate-900">
+                {item.previewTitle || item.itemName}
+              </p>
+              {item.previewPrice ? (
+                <p className="text-sm font-medium text-emerald-700">{item.previewPrice}</p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
 
         {mode === "public" ? (
           <div className="space-y-3">

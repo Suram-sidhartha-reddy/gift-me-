@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -16,22 +16,25 @@ enum Priority {
 model User {
   id            String         @id @default(cuid())
   name          String
-  phone         String         @unique
+  email         String         @unique
   username      String         @unique
   createdAt     DateTime       @default(now())
   wishlistItems WishlistItem[]
 }
 
 model WishlistItem {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   userId       String
   itemName     String
   purchaseLink String?
   priceRange   String?
-  priority     Priority @default(MEDIUM)
-  claimed      Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  previewTitle String?
+  previewImage String?
+  previewPrice String?
+  priority     Priority  @default(MEDIUM)
+  claimed      Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([userId, claimed])

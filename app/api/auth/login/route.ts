@@ -1,34 +1,20 @@
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
 import { attachSessionCookie } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { generateUniqueUsername } from "@/lib/usernames";
-import {
-  authVerifySchema,
-  getValidationErrorMessage,
-  normalizePhone,
-} from "@/lib/validation";
+import { emailLoginSchema, getValidationErrorMessage } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const parsedBody = authVerifySchema.parse(body);
-    const phone = normalizePhone(parsedBody.phone);
-
-    if (parsedBody.otp !== "123456") {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Invalid OTP. Use 123456 for local development.",
-        },
-        { status: 400 },
-      );
-    }
+    const parsedBody = emailLoginSchema.parse(body);
 
     let user = await prisma.user.findUnique({
       where: {
-        phone,
+        email: parsedBody.email,
       },
     });
 
@@ -40,7 +26,7 @@ export async function POST(request: Request) {
       user = await prisma.user.create({
         data: {
           name: parsedBody.name,
-          phone,
+          email: parsedBody.email,
           username,
         },
       });
@@ -57,13 +43,11 @@ export async function POST(request: Request) {
 
     const response = NextResponse.json({
       success: true,
-      message: isNewUser
-        ? "Account created successfully."
-        : "Signed in successfully.",
+      message: isNewUser ? "Account created successfully." : "Logged in successfully.",
       user: {
         id: user.id,
         name: user.name,
-        phone: user.phone,
+        email: user.email,
         username: user.username,
       },
     });
@@ -80,10 +64,33 @@ export async function POST(request: Request) {
       );
     }
 
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "An account with this email already exists.",
+        },
+        { status: 409 },
+      );
+    }
+
+    if (error instanceof Error) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: error.message,
+        },
+        { status: 500 },
+      );
+    }
+
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to verify OTP right now.",
+        message: "Unable to log in right now.",
       },
       { status: 500 },
     );

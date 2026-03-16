@@ -15,11 +15,11 @@ export default async function LoginPage() {
       <div className="grid w-full gap-6 lg:grid-cols-[0.95fr_1.05fr]">
         <div className="rounded-3xl border border-slate-200 bg-slate-950 p-8 text-white shadow-sm lg:p-10">
           <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-slate-200">
-            Mock OTP auth
+            Email login
           </span>
           <h1 className="mt-5 text-3xl font-semibold tracking-tight">Create your GiftMe profile</h1>
           <p className="mt-4 text-sm leading-7 text-slate-300">
-            Enter your name and mobile number to sign up or sign in. For development, use the mock OTP <strong>123456</strong>.
+            Enter your name and email to sign up or sign in. No verification step is required for this MVP.
           </p>
           <ul className="mt-8 space-y-3 text-sm text-slate-300">
             <li>• Unique public username generated automatically</li>

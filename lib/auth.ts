@@ -44,7 +44,7 @@ function getCookieOptions(expiresAt: Date) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: true,
     path: "/",
     expires: expiresAt,
   };
@@ -69,21 +69,33 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
     return null;
   }
 
-  const [encodedPayload, signature] = token.split(".");
+  const parts = token.split(".");
+
+  if (parts.length !== 2) {
+    return null;
+  }
+
+  const [encodedPayload, signature] = parts;
 
   if (!encodedPayload || !signature) {
     return null;
   }
 
-  const expectedSignature = createSignature(encodedPayload);
-  const providedSignature = Buffer.from(signature);
-  const actualSignature = Buffer.from(expectedSignature);
+  let providedSignature: Buffer;
+  let expectedSignature: Buffer;
 
-  if (providedSignature.length !== actualSignature.length) {
+  try {
+    providedSignature = Buffer.from(signature, "base64url");
+    expectedSignature = Buffer.from(createSignature(encodedPayload), "base64url");
+  } catch {
     return null;
   }
 
-  if (!crypto.timingSafeEqual(providedSignature, actualSignature)) {
+  if (providedSignature.length !== expectedSignature.length) {
+    return null;
+  }
+
+  if (!crypto.timingSafeEqual(providedSignature, expectedSignature)) {
     return null;
   }
 
@@ -109,11 +121,19 @@ export async function getSessionUser() {
     return null;
   }
 
-  return prisma.user.findUnique({
-    where: {
-      id: payload.userId,
-    },
-  });
+  try {
+    return await prisma.user.findUnique({
+      where: {
+        id: payload.userId,
+      },
+    });
+  } catch (error) {
+    if (process.env.NODE_ENV !== "production") {
+      console.warn("Session lookup failed. Check DATABASE_URL and database status.", error);
+    }
+
+    return null;
+  }
 }
 
 export function attachSessionCookie(response: NextResponse, userId: string): NextResponse {

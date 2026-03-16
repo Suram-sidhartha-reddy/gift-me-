@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { AddItemModal } from "@/components/AddItemModal";
+import { Toast } from "@/components/Toast";
 import { WishlistItemCard } from "@/components/WishlistItemCard";
 import type { WishlistItemView } from "@/lib/wishlist";
 
@@ -33,7 +34,8 @@ export function DashboardShell({ user, initialItems }: DashboardShellProps) {
   const [items, setItems] = useState<WishlistItemView[]>(sortItems(initialItems));
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<WishlistItemView | null>(null);
-  const [feedback, setFeedback] = useState<FeedbackState>(null);
+  const [toast, setToast] = useState<FeedbackState>(null);
+  const [isSharing, setIsSharing] = useState(false);
 
   const publicProfilePath = `/u/${user.username}`;
 
@@ -45,6 +47,10 @@ export function DashboardShell({ user, initialItems }: DashboardShellProps) {
     }),
     [items],
   );
+
+  function showToast(type: "success" | "error", message: string) {
+    setToast({ type, message });
+  }
 
   function openCreateModal() {
     setSelectedItem(null);
@@ -62,10 +68,7 @@ export function DashboardShell({ user, initialItems }: DashboardShellProps) {
 
       return sortItems([item, ...withoutPrevious]);
     });
-    setFeedback({
-      type: "success",
-      message: mode === "created" ? "Wishlist item added." : "Wishlist item updated.",
-    });
+    showToast("success", mode === "created" ? "Wishlist item added." : "Wishlist item updated.");
   }
 
   async function handleDelete(itemId: string) {
@@ -86,15 +89,9 @@ export function DashboardShell({ user, initialItems }: DashboardShellProps) {
       }
 
       setItems((current) => current.filter((item) => item.id !== itemId));
-      setFeedback({
-        type: "success",
-        message: payload.message || "Wishlist item deleted.",
-      });
+      showToast("success", payload.message || "Wishlist item deleted.");
     } catch (error) {
-      setFeedback({
-        type: "error",
-        message: error instanceof Error ? error.message : "Unable to delete this item.",
-      });
+      showToast("error", error instanceof Error ? error.message : "Unable to delete this item.");
     }
   }
 
@@ -102,15 +99,30 @@ export function DashboardShell({ user, initialItems }: DashboardShellProps) {
     try {
       const origin = window.location.origin;
       await navigator.clipboard.writeText(`${origin}${publicProfilePath}`);
-      setFeedback({
-        type: "success",
-        message: "Public profile link copied.",
-      });
+      showToast("success", "Public profile link copied.");
     } catch {
-      setFeedback({
-        type: "error",
-        message: "Unable to copy your profile link.",
-      });
+      showToast("error", "Unable to copy your profile link.");
+    }
+  }
+
+  async function shareOnWhatsApp() {
+    if (isSharing) {
+      return;
+    }
+
+    setIsSharing(true);
+
+    try {
+      const profileUrl = `${window.location.origin}${publicProfilePath}`;
+      const message = `Check my gift wishlist 🎁\n${profileUrl}`;
+      const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      showToast("success", "Opened WhatsApp share.");
+    } catch {
+      showToast("error", "Unable to open WhatsApp share.");
+    } finally {
+      setIsSharing(false);
     }
   }
 
@@ -141,6 +153,14 @@ export function DashboardShell({ user, initialItems }: DashboardShellProps) {
               </button>
               <button
                 type="button"
+                onClick={shareOnWhatsApp}
+                disabled={isSharing}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-700 hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isSharing ? "Opening..." : "Share on WhatsApp"}
+              </button>
+              <button
+                type="button"
                 onClick={openCreateModal}
                 className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"
               >
@@ -164,18 +184,6 @@ export function DashboardShell({ user, initialItems }: DashboardShellProps) {
             </div>
           </div>
         </section>
-
-        {feedback ? (
-          <div
-            className={`rounded-2xl border px-4 py-3 text-sm ${
-              feedback.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "border-rose-200 bg-rose-50 text-rose-700"
-            }`}
-          >
-            {feedback.message}
-          </div>
-        ) : null}
 
         <section className="space-y-4">
           {items.length === 0 ? (
@@ -214,6 +222,7 @@ export function DashboardShell({ user, initialItems }: DashboardShellProps) {
         onClose={() => setIsModalOpen(false)}
         onSaved={handleSavedItem}
       />
+      {toast ? <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /> : null}
     </>
   );
 }

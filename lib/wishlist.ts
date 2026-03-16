@@ -7,6 +7,9 @@ export type WishlistItemView = {
   itemName: string;
   purchaseLink: string | null;
   priceRange: string | null;
+  previewTitle: string | null;
+  previewImage: string | null;
+  previewPrice: string | null;
   priority: PriorityValue;
   claimed: boolean;
   createdAt: string;
@@ -35,6 +38,9 @@ export function formatWishlistItem(item: {
   itemName: string;
   purchaseLink: string | null;
   priceRange: string | null;
+  previewTitle: string | null;
+  previewImage: string | null;
+  previewPrice: string | null;
   priority: string;
   claimed: boolean;
   createdAt: Date | string;
@@ -44,6 +50,9 @@ export function formatWishlistItem(item: {
     itemName: item.itemName,
     purchaseLink: item.purchaseLink,
     priceRange: item.priceRange,
+    previewTitle: item.previewTitle,
+    previewImage: item.previewImage,
+    previewPrice: item.previewPrice,
     priority: normalizePriority(item.priority),
     claimed: item.claimed,
     createdAt:

@@ -2,32 +2,18 @@ import { z } from "zod";
 
 import { priorityOptions } from "@/lib/wishlist";
 
-export function normalizePhone(value: string): string {
-  const trimmed = value.trim();
-  const hasPlusPrefix = trimmed.startsWith("+");
-  const digitsOnly = trimmed.replace(/\D/g, "");
-
-  return hasPlusPrefix ? `+${digitsOnly}` : digitsOnly;
-}
-
-export function isValidPhone(value: string): boolean {
-  const normalized = normalizePhone(value);
-  const digitCount = normalized.replace(/\D/g, "").length;
-
-  return digitCount >= 10 && digitCount <= 15;
-}
-
 const requiredNameSchema = z
   .string()
   .trim()
   .min(2, "Name must be at least 2 characters")
   .max(50, "Name must be 50 characters or less");
 
-const requiredPhoneSchema = z
+const requiredEmailSchema = z
   .string()
   .trim()
-  .min(8, "Mobile number is required")
-  .max(20, "Mobile number is too long");
+  .toLowerCase()
+  .email("Enter a valid email")
+  .max(120, "Email must be 120 characters or less");
 
 const optionalUrlSchema = z
   .string()
@@ -49,40 +35,10 @@ const optionalShortTextSchema = z
   .or(z.literal(""))
   .transform((value) => value?.trim() || undefined);
 
-export const authRequestSchema = z
-  .object({
-    name: requiredNameSchema,
-    phone: requiredPhoneSchema,
-  })
-  .superRefine(({ phone }, context) => {
-    if (!isValidPhone(phone)) {
-      context.addIssue({
-        code: "custom",
-        message: "Enter a valid mobile number",
-        path: ["phone"],
-      });
-    }
-  });
-
-export const authVerifySchema = z
-  .object({
-    name: requiredNameSchema,
-    phone: requiredPhoneSchema,
-    otp: z
-      .string()
-      .trim()
-      .length(6, "OTP must be 6 digits")
-      .regex(/^\d{6}$/, "OTP must be 6 digits"),
-  })
-  .superRefine(({ phone }, context) => {
-    if (!isValidPhone(phone)) {
-      context.addIssue({
-        code: "custom",
-        message: "Enter a valid mobile number",
-        path: ["phone"],
-      });
-    }
-  });
+export const emailLoginSchema = z.object({
+  name: requiredNameSchema,
+  email: requiredEmailSchema,
+});
 
 export const wishlistItemSchema = z.object({
   itemName: z

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
 import { getSessionUser } from "@/lib/auth";
+import { fetchLinkPreview } from "@/lib/linkPreview";
 import { prisma } from "@/lib/prisma";
 import { formatWishlistItem } from "@/lib/wishlist";
 import { getValidationErrorMessage, wishlistItemSchema } from "@/lib/validation";
@@ -55,6 +56,7 @@ export async function PUT(request: Request, context: ItemRouteContext) {
 
     const body = await request.json();
     const parsedBody = wishlistItemSchema.parse(body);
+    const preview = await fetchLinkPreview(parsedBody.purchaseLink ?? null);
 
     const item = await prisma.wishlistItem.update({
       where: {
@@ -64,6 +66,9 @@ export async function PUT(request: Request, context: ItemRouteContext) {
         itemName: parsedBody.itemName,
         purchaseLink: parsedBody.purchaseLink ?? null,
         priceRange: parsedBody.priceRange ?? null,
+        previewTitle: preview.previewTitle,
+        previewImage: preview.previewImage,
+        previewPrice: preview.previewPrice,
         priority: parsedBody.priority.toUpperCase() as PrismaPriority,
       },
     });
